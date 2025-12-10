@@ -1,0 +1,5 @@
+streamlit
+feedparser
+openai
+Pillow
+requests
