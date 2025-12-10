@@ -25,7 +25,7 @@ st.set_page_config(
 # --- DANH SÁCH RSS FEEDS ---
 RSS_FEEDS = {
     'tin-moi-nhat': {'name': '⭐ Tin mới nhất', 'url': 'https://vnexpress.net/rss/tin-moi-nhat.rss'},
-    'oto-xe-may': {'name': '🚗 Xe', 'url': 'https://vnexpress.net/rss/oto-xe-may.rss'}, # <--- ĐÃ THÊM Ở ĐÂY
+    'oto-xe-may': {'name': '🚗 Xe', 'url': 'https://vnexpress.net/rss/oto-xe-may.rss'},
     'thoi-su': {'name': '📰 Thời sự', 'url': 'https://vnexpress.net/rss/thoi-su.rss'},
     'the-gioi': {'name': '🌍 Thế giới', 'url': 'https://vnexpress.net/rss/the-gioi.rss'},
     'kinh-doanh': {'name': '💰 Kinh doanh', 'url': 'https://vnexpress.net/rss/kinh-doanh.rss'},
@@ -72,27 +72,21 @@ def get_font(size, bold=False):
         except IOError:
             return ImageFont.load_default()
 
-# --- HÀM TẢI VÀ LỌC TIN (CÓ CHỐNG CACHE) ---
+# --- HÀM TẢI VÀ LỌC TIN ---
 def fetch_and_filter_news(feed_key):
-    """Hàm xử lý logic tải tin và lọc tin đã đọc"""
     history_links = load_history()
     try:
-        # Thêm timestamp vào URL để đánh lừa server là yêu cầu mới -> Tránh bị cache cũ
         raw_url = RSS_FEEDS[feed_key]['url']
         anti_cache_url = f"{raw_url}?t={int(time.time())}"
-        
         feed_data = feedparser.parse(anti_cache_url)
         
-        # Lấy tối đa 50 tin từ RSS
         all_entries = feed_data.entries[:50]
         filtered_entries = []
         
-        # Lọc bỏ tin đã có trong history
         for entry in all_entries:
             if entry.link not in history_links:
                 filtered_entries.append(entry)
         
-        # Chuyển đổi sang format của app
         articles = [
             {
                 'title': entry.title,
@@ -252,15 +246,12 @@ def main():
             format_func=lambda x: RSS_FEEDS[x]['name']
         )
         
-        # Nút Sidebar
         if st.button("🔄 Tải tin mới (50 tin)"):
             with st.spinner("Đang tải RSS..."):
                 articles, total_fetched = fetch_and_filter_news(selected_feed_key)
                 st.session_state['articles'] = articles
-                
                 if 'last_result' in st.session_state:
                     del st.session_state['last_result']
-                    
                 msg = f"Tìm thấy {total_fetched} tin, đã ẩn {total_fetched - len(articles)} tin cũ."
                 st.success(f"{msg}\nCòn lại {len(articles)} tin mới!")
 
@@ -286,21 +277,14 @@ def main():
         col_img, col_action = st.columns([1.5, 1])
         with col_img:
             st.image(st.session_state['last_result']['image'], caption="Infographic GPT-4o", use_column_width=True)
+        
+        # --- CỘT HÀNH ĐỘNG (Đã sắp xếp lại) ---
         with col_action:
-            st.info("Các hành động tiếp theo:")
+            st.info("Xử lý tin này:")
             
-            buf = io.BytesIO()
-            st.session_state['last_result']['image'].save(buf, format="PNG")
-            byte_im = buf.getvalue()
-            st.download_button("⬇️ Tải ảnh xuống máy", data=byte_im, file_name=f"infographic_{int(datetime.now().timestamp())}.png", mime="image/png", type="primary", use_container_width=True)
-            
-            search_query = urllib.parse.quote(st.session_state['last_result']['title'])
-            search_url = f"https://www.google.com/search?q={search_query}&tbm=isch"
-            st.link_button("🔍 Tìm ảnh minh họa (Google Image)", search_url, type="secondary", use_container_width=True)
-
-            st.write("---")
-            
-            if st.button("✅ Đã xong (Ẩn bài này)", type="secondary", use_container_width=True):
+            # 1. NÚT ĐÃ XONG (LÊN ĐẦU)
+            # Dùng type="primary" (màu đỏ) để nổi bật nhất
+            if st.button("✅ Đã xong (Ẩn & Lưu)", type="primary", use_container_width=True):
                 article_to_remove = st.session_state['last_result']['original_article']
                 save_to_history(article_to_remove['link'])
                 
@@ -312,15 +296,28 @@ def main():
                 
                 del st.session_state['last_result']
                 st.rerun()
+
+            st.write("---") # Đường kẻ ngăn cách
+            
+            # 2. NÚT TẢI ẢNH (XUỐNG DƯỚI)
+            # Dùng type="secondary" (màu trắng)
+            buf = io.BytesIO()
+            st.session_state['last_result']['image'].save(buf, format="PNG")
+            byte_im = buf.getvalue()
+            st.download_button("⬇️ Tải ảnh xuống máy", data=byte_im, file_name=f"infographic_{int(datetime.now().timestamp())}.png", mime="image/png", type="secondary", use_container_width=True)
+            
+            # 3. NÚT GOOGLE IMAGE
+            search_query = urllib.parse.quote(st.session_state['last_result']['title'])
+            search_url = f"https://www.google.com/search?q={search_query}&tbm=isch"
+            st.link_button("🔍 Tìm ảnh minh họa (Google)", search_url, type="secondary", use_container_width=True)
+
         st.divider()
 
     # --- DANH SÁCH CHỜ ---
     if 'articles' not in st.session_state:
         st.session_state['articles'] = []
 
-    # BỐ CỤC: Tiêu đề + Nút Làm đầy
     col_header, col_refill = st.columns([4, 1])
-    
     with col_header:
         count = len(st.session_state['articles'])
         if count > 0:
@@ -329,24 +326,20 @@ def main():
              st.subheader("📝 Danh sách chờ (Trống)")
 
     with col_refill:
-        # Nút Làm đầy (Refill)
         if st.button("🔄 Làm đầy", help="Kiểm tra xem VnExpress có bài mới chưa"):
             with st.spinner("Đang kết nối VnExpress..."):
                 old_count = len(st.session_state['articles'])
                 articles, total_fetched = fetch_and_filter_news(selected_feed_key)
                 st.session_state['articles'] = articles
-                
                 new_count = len(articles)
-                
                 if new_count == old_count:
-                    st.toast("Đã kiểm tra: Chưa có bài mới trên báo!", icon="ℹ️")
+                    st.toast("Chưa có bài mới trên báo!", icon="ℹ️")
                 else:
-                    st.toast(f"Đã cập nhật! Có {new_count} tin trong danh sách.", icon="✅")
+                    st.toast(f"Đã cập nhật! Có {new_count} tin.", icon="✅")
                     if 'last_result' in st.session_state:
                          del st.session_state['last_result']
                     st.rerun()
 
-    # Kiểm tra danh sách rỗng
     if len(st.session_state['articles']) == 0:
         st.info("👈 Danh sách trống. Hãy bấm 'Làm đầy' hoặc chọn chuyên mục khác.")
         return
