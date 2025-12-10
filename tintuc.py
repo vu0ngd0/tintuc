@@ -11,7 +11,7 @@ import re
 import os
 import urllib.parse
 from datetime import datetime
-import time # <-- Thêm thư viện time
+import time
 
 # --- CẤU HÌNH ---
 HISTORY_FILE = "history.json"
@@ -22,12 +22,13 @@ st.set_page_config(
     layout="wide"
 )
 
-# --- DANH SÁCH RSS FEEDS ---
+# --- DANH SÁCH RSS FEEDS (Đã thêm mục Xe) ---
 RSS_FEEDS = {
     'tin-moi-nhat': {'name': '⭐ Tin mới nhất', 'url': 'https://vnexpress.net/rss/tin-moi-nhat.rss'},
     'thoi-su': {'name': '📰 Thời sự', 'url': 'https://vnexpress.net/rss/thoi-su.rss'},
     'the-gioi': {'name': '🌍 Thế giới', 'url': 'https://vnexpress.net/rss/the-gioi.rss'},
     'kinh-doanh': {'name': '💰 Kinh doanh', 'url': 'https://vnexpress.net/rss/kinh-doanh.rss'},
+    'oto-xe-may': {'name': '🚗 Xe', 'url': 'https://vnexpress.net/rss/oto-xe-may.rss'}, # <--- MỤC MỚI THÊM
     'phap-luat': {'name': '⚖️ Pháp luật', 'url': 'https://vnexpress.net/rss/phap-luat.rss'},
     'doi-song': {'name': '🛋️ Đời sống', 'url': 'https://vnexpress.net/rss/doi-song.rss'},
     'du-lich': {'name': '✈️ Du lịch', 'url': 'https://vnexpress.net/rss/du-lich.rss'},
