@@ -278,12 +278,11 @@ def main():
         with col_img:
             st.image(st.session_state['last_result']['image'], caption="Infographic GPT-4o", use_column_width=True)
         
-        # --- CỘT HÀNH ĐỘNG (Đã sắp xếp lại) ---
+        # --- CỘT HÀNH ĐỘNG ---
         with col_action:
             st.info("Xử lý tin này:")
             
-            # 1. NÚT ĐÃ XONG (LÊN ĐẦU)
-            # Dùng type="primary" (màu đỏ) để nổi bật nhất
+            # 1. NÚT ĐÃ XONG (LÊN ĐẦU, NỔI BẬT)
             if st.button("✅ Đã xong (Ẩn & Lưu)", type="primary", use_container_width=True):
                 article_to_remove = st.session_state['last_result']['original_article']
                 save_to_history(article_to_remove['link'])
@@ -297,19 +296,14 @@ def main():
                 del st.session_state['last_result']
                 st.rerun()
 
-            st.write("---") # Đường kẻ ngăn cách
+            st.write("---") 
             
-            # 2. NÚT TẢI ẢNH (XUỐNG DƯỚI)
-            # Dùng type="secondary" (màu trắng)
-            buf = io.BytesIO()
-            st.session_state['last_result']['image'].save(buf, format="PNG")
-            byte_im = buf.getvalue()
-            st.download_button("⬇️ Tải ảnh xuống máy", data=byte_im, file_name=f"infographic_{int(datetime.now().timestamp())}.png", mime="image/png", type="secondary", use_container_width=True)
-            
-            # 3. NÚT GOOGLE IMAGE
+            # 2. NÚT GOOGLE IMAGE
             search_query = urllib.parse.quote(st.session_state['last_result']['title'])
             search_url = f"https://www.google.com/search?q={search_query}&tbm=isch"
             st.link_button("🔍 Tìm ảnh minh họa (Google)", search_url, type="secondary", use_container_width=True)
+            
+            # (ĐÃ XÓA NÚT TẢI ẢNH)
 
         st.divider()
 
